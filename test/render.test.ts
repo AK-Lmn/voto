@@ -23,3 +23,14 @@ describe("page shell", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("framing policy", () => {
+  test("the analytics dashboard may frame voto, and no other site may", async () => {
+    const res = await worker.fetch(new Request("https://voto.test/"), {} as any, {} as any);
+    const csp = res.headers.get("content-security-policy") ?? "";
+    const ancestors = csp.match(/frame-ancestors[^;]*/)![0];
+    expect(ancestors).toBe("frame-ancestors 'self' https://analytics.flisk.si");
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("base-uri 'none'");
+  });
+});
