@@ -14,6 +14,8 @@ exports[`SCR-01 as the server sends it: the light page a markup baseline of the 
 <meta property="og:description" content="Products launching on Voto today. Votes stay sealed until the day ends.">
 <meta property="og:url" content="https://voto.test/">
 <meta name="voto-turnstile-key" content="1x00000000000000000000AA">
+<script defer data-domain="voto.flisk.si" src="https://flisk.sh/a.js">
+</script>
 <link rel="stylesheet" href="/assets/reset.css">
 <link rel="stylesheet" href="/assets/theme-fonts.css">
 <link rel="stylesheet" href="/assets/astryx.css">
