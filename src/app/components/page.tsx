@@ -35,6 +35,8 @@ export function Page({ me, banner, current, children }: PageProps) {
   const links = navLinks(me);
   const who = me ? (
     <HStack gap={2} vAlign="center">
+      {/* The shared Flisk bar reads the GitHub login from this element to draw its profile menu (flisk.si assets/bar.js, ACCOUNT). */}
+      <span data-flisk-login="" hidden>{me.account.display_name}</span>
       {me.unread_notices > 0 ? <Badge label={`${me.unread_notices} new`} variant="warning" /> : null}
       <DropdownMenu
         button={{ label: me.account.display_name, variant: "ghost", icon: <Avatar src={me.account.avatar_url ?? undefined} name={me.account.display_name} size="sm" /> }}
@@ -55,7 +57,7 @@ export function Page({ me, banner, current, children }: PageProps) {
       topNav={
         <TopNav
           label="Main"
-          heading={<TopNavHeading logo={<LockIcon />} logoLabel="Voto" superheading="Flisk" superheadingHref="https://flisk.sh" heading="voto" headingHref="/" />}
+          heading={<TopNavHeading logo={<LockIcon />} logoLabel="Voto" heading="voto" headingHref="/" />}
           startContent={links.map((l) => (
             <TopNavItem key={l.href} href={l.href} label={l.label} isSelected={l.href === current} />
           ))}

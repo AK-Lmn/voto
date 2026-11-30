@@ -2,6 +2,7 @@ import { DayVotes } from "./adapters/dayvotes/DayVotes";
 import { matchRoute } from "./api/routes";
 import { buildDeps, type Deps } from "./app/deps";
 import { renderPage } from "./app/render";
+import { clearSessionCookie } from "./adapters/login/token";
 import { errorResponse } from "./domain/errors";
 import { runTick } from "./jobs/dispatcher";
 
@@ -38,6 +39,17 @@ async function tickAllowed(request: Request, env: unknown): Promise<boolean> {
   return diff === 0;
 }
 
+/**
+ * The sign-out the shared Flisk bar replays: a same-origin form POST (flisk.si assets/bar.js). It clears the HttpOnly session cookie
+ * and goes back to the board. A POST from another site is refused, so no other page can sign a person out.
+ */
+function signOutForm(request: Request, env: unknown): Response {
+  const origin = request.headers.get("origin");
+  const own = makeDeps(env).config.publicOrigin;
+  if (origin !== null && origin !== own && origin !== new URL(request.url).origin) return errorResponse("resource.not_found");
+  return new Response(null, { status: 303, headers: { location: "/", "set-cookie": clearSessionCookie(), "cache-control": "no-store" } });
+}
+
 export default {
   async fetch(request: Request, env: unknown, _ctx?: unknown): Promise<Response> {
     const url = new URL(request.url);
@@ -47,6 +59,7 @@ export default {
       if (request.method !== "POST" || !(await tickAllowed(request, env))) return errorResponse("resource.not_found");
       return Response.json(await tick(env), { headers: { "cache-control": "no-store" } });
     }
+    if (url.pathname === "/sign-out" && request.method === "POST") return signOutForm(request, env);
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/badge/")) {
       const hit = matchRoute(request.method, url.pathname);
       if (!hit) return errorResponse("resource.not_found");

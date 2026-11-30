@@ -18,8 +18,10 @@ const themeCss = (() => {
 
 /** What a page may load: its own scripts, the Cloudflare browser check, images from anywhere. No inline script runs. */
 export const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'", "script-src 'self' https://challenges.cloudflare.com", "frame-src https://challenges.cloudflare.com",
-  "connect-src 'self' https://challenges.cloudflare.com", "img-src 'self' data: https:", "style-src 'self' 'unsafe-inline'", "base-uri 'none'",
+  // flisk.si serves the shared Flisk bar; it loads Flisk Analytics (flisk.sh, beacons to analytics.flisk.si) and its own font.
+  "default-src 'self'", "script-src 'self' https://challenges.cloudflare.com https://flisk.si https://flisk.sh", "frame-src https://challenges.cloudflare.com",
+  "connect-src 'self' https://challenges.cloudflare.com https://analytics.flisk.si", "img-src 'self' data: https:",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "base-uri 'none'",
   "form-action 'self'", "frame-ancestors 'none'",
 ].join("; ");
 
@@ -71,7 +73,7 @@ export async function renderPage(request: Request, deps?: Deps): Promise<Respons
   const leaf = context.matches.at(-1)?.route.id;
   const url = new URL(request.url);
   const canonical = `${url.origin}${url.pathname}`; // no query: a sign-in token or a link must never be copied into a tag
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${headTags(headFor(leaf, failed ? undefined : context.loaderData[leaf ?? ""], status !== 404), canonical)}${siteKey ? `<meta name="voto-turnstile-key" content="${esc(siteKey)}">` : ""}<link rel="stylesheet" href="/assets/reset.css"><link rel="stylesheet" href="/assets/theme-fonts.css"><link rel="stylesheet" href="/assets/astryx.css"><style>${themeCss}</style></head><body><div id="root">${body}</div>${data}<script type="module" src="/assets/client.js"></script></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${headTags(headFor(leaf, failed ? undefined : context.loaderData[leaf ?? ""], status !== 404), canonical)}${siteKey ? `<meta name="voto-turnstile-key" content="${esc(siteKey)}">` : ""}<link rel="stylesheet" href="/assets/reset.css"><link rel="stylesheet" href="/assets/theme-fonts.css"><link rel="stylesheet" href="/assets/astryx.css"><style>${themeCss}</style></head><body><script src="https://flisk.si/assets/bar.js" data-product="Voto" data-icon="voto" data-accent="#C93A12" data-text="Product launches with sealed votes, weighted by trust." defer></script><div id="root">${body}</div>${data}<script type="module" src="/assets/client.js"></script></body></html>`;
   const boardOk = status === 200 && !failed && !!(context.loaderData["SCR-01"] as { board?: unknown } | undefined)?.board;
   if (snap && deps && boardOk) await deps.snapshots.put("page", snap.id, snap.state, html, snap.version, LIVE_TTL_SECONDS).catch(() => {});
   return htmlResponse(html, status);
