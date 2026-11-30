@@ -1,4 +1,4 @@
-import { Banner, Button, Card, FormLayout, Heading, Layout, Link, Spinner, Text, TextInput, VStack } from "@astryxdesign/core";
+import { Banner, Button, Card, CodeBlock, Divider, FormLayout, Heading, Layout, Link, Spinner, Text, TextInput, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
@@ -43,7 +43,7 @@ export function ClaimView(v: ClaimViewProps) {
   return (
     <Page me={v.me} banner={banner}>
       <Layout
-       contentWidth={1120}
+        contentWidth={1120}
         padding={6}
         content={
           <VStack gap={4}>
@@ -60,7 +60,8 @@ export function ClaimView(v: ClaimViewProps) {
               <Card padding={4}>
                 <FormLayout>
                   <Text weight="bold">1. Put this meta tag in the head of your home page</Text>
-                  <TextInput label="Meta tag" value={`<meta name="voto-claim" content="${v.code ?? ""}">`} isReadOnly />
+                  <CodeBlock code={`<meta name="voto-claim" content="${v.code ?? ""}">`} title="Meta tag" hasLanguageLabel={false} isWrapped width="100%" />
+                  <Divider />
                   <Text weight="bold">2. Or make the file /.well-known/voto.txt with this code as a line</Text>
                   <TextInput label="Claim code" value={v.code ?? ""} isReadOnly />
                   <Button label="Check my website" variant="primary" isLoading={v.state === "checking"} onClick={v.onCheck} />

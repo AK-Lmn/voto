@@ -1,9 +1,8 @@
-import { Badge, Banner, Button, Card, EmptyState, FormLayout, Heading, Item, Layout, Link, List, Text, TextArea, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, Card, EmptyState, FormLayout, Heading, HStack, Item, Layout, Link, List, StatusDot, Text, TextArea, Timestamp, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
 import type { Me } from "../context";
-import { formatPt } from "../lib/time";
 
 export interface NoticeData { id: string; kind: string; subject_id: string | null; body: string; read_at: string | null; created_at: string }
 export interface NoticeLoaderData { me: Me; notices: NoticeData[]; banned: boolean; appealOpen: boolean; /** Launches removed after an approved report, each of which can be appealed. */ removed?: { launch_id: string; name: string }[] }
@@ -43,7 +42,7 @@ export function NoticeView(v: NoticeViewProps) {
   return (
     <Page me={v.me} banner={banner}>
       <Layout
-       contentWidth={1120}
+        contentWidth={1120}
         padding={6}
         content={
           <VStack gap={4}>
@@ -81,9 +80,14 @@ export function NoticeView(v: NoticeViewProps) {
                 {v.notices.map((n) => (
                   <Item
                     key={n.id}
-                    startContent={<Badge label={(KIND[n.kind] ?? { label: n.kind }).label} variant={(KIND[n.kind] ?? { variant: "neutral" }).variant as "neutral"} />}
+                    startContent={
+                      <HStack gap={2} vAlign="center">
+                        {n.read_at ? null : <StatusDot variant="accent" label="Unread" />}
+                        <Badge label={(KIND[n.kind] ?? { label: n.kind }).label} variant={(KIND[n.kind] ?? { variant: "neutral" }).variant as "neutral"} />
+                      </HStack>
+                    }
                     label={n.body}
-                    description={<>{formatPt(n.created_at)}{n.kind === "price_changed" && n.subject_id ? <> · <Link href={`/submit/form?listing=${n.subject_id}&price=1`}>Update the price</Link></> : null}{n.kind === "rejection" ? <> · <Link href="/me/launches">My launches</Link></> : null}</>}
+                    description={<><Timestamp value={n.created_at} format="date_time" timezoneID="America/Los_Angeles" isTimezoneShown hasTooltip={false} />{n.kind === "price_changed" && n.subject_id ? <> · <Link href={`/submit/form?listing=${n.subject_id}&price=1`}>Update the price</Link></> : null}{n.kind === "rejection" ? <> · <Link href="/me/launches">My launches</Link></> : null}</>}
                   />
                 ))}
               </List>

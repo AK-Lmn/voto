@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, EmptyState, Heading, HStack, InfoTip, Item, Layout, Link, List, MetadataList, MetadataListItem, Skeleton, Text, Timestamp, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, Card, EmptyState, Grid, Heading, HStack, InfoTip, Layout, Link, MetadataList, MetadataListItem, ProgressBar, Skeleton, Text, Timestamp, VStack } from "@astryxdesign/core";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
 import type { Me } from "../context";
@@ -19,6 +19,17 @@ export const GROUPS: { key: keyof MakerView["not_counted"]; label: string; help:
 
 export interface MyResultsViewProps { state: MyResultsState; me: Me | null; name: string; listingId: string; day: string; results: LaunchResultsData | null }
 
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <Card padding={4}>
+      <VStack gap={1}>
+        <Text type="label" color="secondary">{label}</Text>
+        <Heading level={2} accessibilityLevel={3}>{value}</Heading>
+      </VStack>
+    </Card>
+  );
+}
+
 export function MyResultsView(v: MyResultsViewProps) {
   const r = v.results;
   const banner =
@@ -29,7 +40,7 @@ export function MyResultsView(v: MyResultsViewProps) {
   return (
     <Page me={v.me} banner={banner}>
       <Layout
-       contentWidth={1120}
+        contentWidth={1120}
         padding={6}
         content={
           <VStack gap={4}>
@@ -40,26 +51,34 @@ export function MyResultsView(v: MyResultsViewProps) {
               <EmptyState title={v.state === "pulled" ? "No results for this launch" : "Not yet"} description={v.state === "pulled" ? "It was removed from its day, so it has no rank." : "Come back after the day ends."} />
             ) : (
               <>
-                <Card padding={4}>
-                  <HStack gap={3} wrap="wrap">
-                    {r.rank !== null ? <Badge label={`Rank ${r.rank}`} variant="info" /> : null}
-                    <Text>Score {r.score}</Text>
+                <Grid columns={{ minWidth: 200 }} gap={3}>
+                  {r.rank !== null ? <Stat label="Rank" value={r.rank} /> : null}
+                  <Stat label="Score" value={r.score} />
+                </Grid>
+                {r.awards.length ? (
+                  <HStack gap={2} wrap="wrap">
                     {r.awards.map((a) => <Badge key={`${a.period_kind}${a.period_key}`} label={`${a.period_kind} ${a.period_key}, place ${a.place}`} variant="success" />)}
                   </HStack>
-                </Card>
+                ) : null}
                 {r.maker_view && v.state !== "public_only" ? (
                   <Card padding={4}>
-                    <VStack gap={3}>
+                    <VStack gap={4}>
                       <Heading level={2}>Your votes</Heading>
                       <MetadataList>
                         <MetadataListItem label="Votes received">{r.maker_view.votes_received}</MetadataListItem>
                         <MetadataListItem label="Votes' worth not counted">{GROUPS.reduce((n, g) => n + r.maker_view!.not_counted[g.key], 0)}</MetadataListItem>
                       </MetadataList>
-                      <List>
+                      <VStack gap={3}>
                         {GROUPS.map((g) => (
-                          <Item key={g.key} label={<HStack gap={1} wrap="wrap">{g.label}<InfoTip content={g.help} label={`What is ${g.label}`} /></HStack>} endContent={<Text>{r.maker_view!.not_counted[g.key]}</Text>} />
+                          <VStack key={g.key} gap={1}>
+                            <HStack gap={1} vAlign="center" hAlign="between">
+                              <HStack gap={1} vAlign="center">{g.label}<InfoTip content={g.help} label={`What is ${g.label}`} /></HStack>
+                              <Text hasTabularNumbers>{r.maker_view!.not_counted[g.key]}</Text>
+                            </HStack>
+                            <ProgressBar label={g.label} isLabelHidden value={r.maker_view!.not_counted[g.key]} max={Math.max(1, r.maker_view!.votes_received)} variant="warning" />
+                          </VStack>
                         ))}
-                      </List>
+                      </VStack>
                       <Button label="Get the launch badge" href={`/me/launches/${r.launch_id}/badge`} variant="secondary" />
                     </VStack>
                   </Card>

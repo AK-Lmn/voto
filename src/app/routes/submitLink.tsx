@@ -1,4 +1,4 @@
-import { Button, FormLayout, Heading, Layout, Link, Spinner, Text, TextInput, VStack } from "@astryxdesign/core";
+import { Button, Card, FormLayout, Heading, Layout, Link, Spinner, Text, TextInput, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
@@ -25,32 +25,36 @@ export function SubmitLinkView(v: SubmitLinkViewProps) {
   return (
     <Page me={v.me}>
       <Layout
-       contentWidth={1120}
+        contentWidth={640}
         padding={6}
         content={
-          <VStack gap={4}>
-            <Heading level={1}>Launch your product</Heading>
-            <Text color="secondary">Paste one link: your website, an app store page, a package page, a source repo or a Product Hunt page. We fill in the form for you to check.</Text>
-            <form method="get" action="/submit/form" onSubmit={v.onSubmit ? (e) => { e.preventDefault(); v.onSubmit?.(); } : undefined}>
-              <FormLayout>
-                <TextInput
-                  label="Link to your product"
-                  htmlName="link"
-                  type="url"
-                  value={v.link}
-                  onChange={v.onLinkChange}
-                  placeholder="https://"
-                  isRequired
-                  isDisabled={importing}
-                  status={v.state === "invalid" ? { type: "error", message: "That is not a link. Paste an address that starts with https://." } : undefined}
-                />
-                <Button label={importing ? "Reading the page" : "Fill in the form"} type="submit" variant="primary" isLoading={importing} />
-                {importing ? <Spinner label="Reading the page" /> : null}
-                <Text size="sm" color="secondary">
-                  No link yet? <Link href="/submit/form">Fill in the form by hand</Link>.
-                </Text>
-              </FormLayout>
-            </form>
+          <VStack gap={6} hAlign="center">
+            <VStack gap={3} hAlign="center">
+              <Heading level={1} type="display-2" justify="center" textWrap="balance">Launch your product</Heading>
+              <Text color="secondary" justify="center" textWrap="balance">Paste one link: your website, an app store page, a package page, a source repo or a Product Hunt page. We fill in the form for you to check.</Text>
+            </VStack>
+            <Card padding={6} width="100%">
+              <form method="get" action="/submit/form" onSubmit={v.onSubmit ? (e) => { e.preventDefault(); v.onSubmit?.(); } : undefined}>
+                <FormLayout>
+                  <TextInput
+                    label="Link to your product"
+                    htmlName="link"
+                    type="url"
+                    value={v.link}
+                    onChange={v.onLinkChange}
+                    placeholder="https://"
+                    isRequired
+                    isDisabled={importing}
+                    status={v.state === "invalid" ? { type: "error", message: "That is not a link. Paste an address that starts with https://." } : undefined}
+                  />
+                  <Button label={importing ? "Reading the page" : "Fill in the form"} type="submit" variant="primary" isLoading={importing} />
+                  {importing ? <Spinner label="Reading the page" /> : null}
+                </FormLayout>
+              </form>
+            </Card>
+            <Text size="sm" color="secondary" justify="center">
+              No link yet? <Link href="/submit/form">Fill in the form by hand</Link>.
+            </Text>
           </VStack>
         }
       />

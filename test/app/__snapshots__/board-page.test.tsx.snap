@@ -14,6 +14,7 @@ exports[`SCR-01 as the server sends it: the light page a markup baseline of the 
 <meta property="og:description" content="Products launching on Voto today. Votes stay sealed until the day ends.">
 <meta property="og:url" content="https://voto.test/">
 <meta name="voto-turnstile-key" content="1x00000000000000000000AA">
+<link rel="stylesheet" href="/assets/theme-fonts.css">
 <link rel="stylesheet" href="/assets/astryx.css">
 <style/>
 </head>
@@ -85,7 +86,14 @@ exports[`SCR-01 as the server sends it: the light page a markup baseline of the 
 <div data-direction="vertical" data-gap="6">
 <div data-direction="horizontal" data-gap="4" data-wrap="wrap">
 <div data-direction="vertical" data-gap="2">
-<h1 data-level="1" data-color="primary" data-type="display-3">Today&#x27;s launches</h1>
+<div data-direction="horizontal" data-gap="2">
+<span role="img" aria-label="Sealed" data-variant="accent">
+</span>
+<span data-variant="info" title="Sealed">
+<span dir="ltr">Sealed</span>
+</span>
+</div>
+<h1 data-level="1" data-color="primary" data-type="display-2">Today&#x27;s launches</h1>
 <span data-type="body" data-color="secondary">Dec 10, 2026 (Pacific Time). Votes are sealed until the day ends.</span>
 </div>
 <div role="radiogroup" aria-label="Today or past day" data-size="md">
@@ -100,7 +108,6 @@ exports[`SCR-01 as the server sends it: the light page a markup baseline of the 
 </div>
 </div>
 <div data-gap="6">
-<div data-variant="default" data-elevation="none">
 <div data-direction="vertical" data-gap="3">
 <div data-direction="horizontal" data-gap="2" data-wrap="wrap">
 <span data-type="body" data-size="sm" data-color="secondary">Shown in an order shuffled for you. It stays the same all day.</span>
@@ -136,22 +143,31 @@ exports[`SCR-01 as the server sends it: the light page a markup baseline of the 
 </div>
 </div>
 </div>
-</div>
 <div data-direction="vertical" data-gap="4">
 <div data-variant="default" data-elevation="none">
 <div data-direction="vertical" data-gap="3">
 <h2 data-level="2" data-color="primary">How ranking works</h2>
 <span data-type="body" data-color="primary">
 <span data-type="body" data-color="primary">Sealed all day.</span> Nobody sees counts or ranks until the day ends, makers included.</span>
+<div role="separator" aria-orientation="horizontal" data-variant="subtle" data-orientation="horizontal">
+<div>
+</div>
+</div>
 <span data-type="body" data-color="primary">
 <span data-type="body" data-color="primary">Your own order.</span> Everyone gets a different shuffle, so no slot is worth buying.</span>
+<div role="separator" aria-orientation="horizontal" data-variant="subtle" data-orientation="horizontal">
+<div>
+</div>
+</div>
 <span data-type="body" data-color="secondary">Everyone votes in secret. After the day ends, results open with every vote counted by how much it can be trusted.</span>
 </div>
 </div>
-<div data-variant="default" data-elevation="none">
+<div data-variant="muted" data-elevation="none">
 <div data-direction="vertical" data-gap="2">
 <h2 data-level="2" data-color="primary">Your votes today</h2>
+<div data-direction="horizontal" data-gap="2" data-wrap="wrap">
 <span data-type="body" data-color="secondary">Sign in with GitHub to vote.</span>
+</div>
 </div>
 </div>
 </div>

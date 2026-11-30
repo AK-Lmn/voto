@@ -1,4 +1,4 @@
-import { Button, Card, FieldStatus, Heading, HStack, RadioList, RadioListItem, Text, TextArea, VStack } from "@astryxdesign/core";
+import { Banner, Button, Card, Divider, Heading, HStack, RadioList, RadioListItem, Text, TextArea, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 
 export type ReportReason = "spam" | "wrong" | "organized_votes";
@@ -52,25 +52,32 @@ export function ReportForm(p: ReportFormProps) {
   };
   if (p.state === "thanks")
     return (
-      <Card padding={5} maxWidth={460}>
+      <Card padding={6} width="100%">
         <VStack gap={4}>
+          <Banner status="success" title="Report sent." />
           <Heading level={1}>Thank you for the report.</Heading>
           <Text color="secondary">A Moderator will look at it. You will get a notice with the outcome once they decide: dismissed, listing fixed or removed, or a ban review opened.</Text>
-          <Button label="Done" onClick={() => p.onClose?.()} />
+          <HStack gap={2}>
+            <Button label="Done" variant="primary" onClick={() => p.onClose?.()} />
+          </HStack>
         </VStack>
       </Card>
     );
   return (
-    <Card padding={5} maxWidth={460}>
+    <Card padding={6} width="100%">
       <VStack gap={4}>
-        <Heading level={1}>{p.target === "launch" ? "Report this launch" : "Report this listing"}</Heading>
-        {p.serverError ? <FieldStatus type="error" message={p.serverError} /> : null}
+        <VStack gap={1}>
+          <Heading level={1}>{p.target === "launch" ? "Report this launch" : "Report this listing"}</Heading>
+          <Text color="secondary" size="sm">A Moderator reads every report. The Maker is not told who sent it.</Text>
+        </VStack>
+        {p.serverError ? <Banner status="error" title={p.serverError} /> : null}
         <RadioList label="Reason" value={reason} onChange={setReason} isRequired status={errors.reason ? { type: "error", message: errors.reason } : undefined}>
           {options.map((o) => (
             <RadioListItem key={o.value} value={o.value} label={o.label} description={o.description} />
           ))}
         </RadioList>
         <TextArea label="Short note" value={note} onChange={setNote} maxLength={500} rows={4} isRequired status={errors.note ? { type: "error", message: errors.note } : undefined} />
+        <Divider />
         <HStack gap={2} wrap="wrap">
           <Button label="Send report" variant="primary" isLoading={sending} onClick={submit} />
           <Button label="Cancel" variant="secondary" isDisabled={sending} onClick={() => p.onClose?.()} />

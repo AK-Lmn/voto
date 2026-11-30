@@ -1,4 +1,4 @@
-import { AppShell, Button, HStack, Layout, Text, TopNav, TopNavHeading, TopNavItem, VStack } from "@astryxdesign/core";
+import { AppShell, Avatar, Badge, Button, HStack, Layout, Text, TopNav, TopNavHeading, TopNavItem, VStack } from "@astryxdesign/core";
 import type { ReactNode } from "react";
 import { useContext } from "react";
 import type { Me } from "../context";
@@ -28,7 +28,10 @@ export function Page({ me, banner, current, children }: PageProps) {
   const phone = useContext(DeviceHint);
   const links = navLinks(me);
   const who = me ? (
-    <Button label={me.unread_notices > 0 ? `${me.account.display_name} (${me.unread_notices} new)` : me.account.display_name} href="/me/notice" variant="ghost" />
+    <HStack gap={2} vAlign="center">
+      {me.unread_notices > 0 ? <Badge label={`${me.unread_notices} new`} variant="warning" /> : null}
+      <Avatar src={me.account.avatar_url ?? undefined} name={me.account.display_name} size="sm" href="/me/notice" tooltip={me.unread_notices > 0 ? `${me.account.display_name}, ${me.unread_notices} new notices` : `${me.account.display_name}, notices`} />
+    </HStack>
   ) : (
     <Button label="Sign in" href="/sign-in" variant="secondary" />
   );
@@ -44,7 +47,7 @@ export function Page({ me, banner, current, children }: PageProps) {
           endContent={
             <HStack gap={2}>
               {who}
-              <Button label="Launch a product" href="/submit" variant="primary" />
+              {phone ? null : <Button label="Launch a product" href="/submit" variant="primary" />}
             </HStack>
           }
         />
@@ -57,7 +60,7 @@ export function Page({ me, banner, current, children }: PageProps) {
             {links.map((l) => (
               <TopNavItem key={l.href} href={l.href} label={l.label} isSelected={l.href === current} />
             ))}
-            {me ? null : <Button label="Sign in" href="/sign-in" variant="secondary" />}
+            <Button label="Launch a product" href="/submit" variant="primary" />
           </VStack>
         ),
       }}

@@ -1,4 +1,4 @@
-import { Text, useToast } from "@astryxdesign/core";
+import { Badge, HStack, Layout, Text, useToast, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
@@ -17,8 +17,19 @@ export async function sendReport(body: { listing_id: string | null; launch_id: s
 export function ReportView({ data, state, serverError, onSubmit, onClose }: { data: ReportLoaderData; state: ReportState; serverError?: string | null; onSubmit?: (r: ReportReason, n: string) => void | Promise<void>; onClose?: () => void }) {
   return (
     <Page me={data.me}>
-      <Text weight="bold">{data.listing.name}</Text>
-      <ReportForm target={data.launchId ? "both" : "listing"} state={state} serverError={serverError} onSubmit={onSubmit} onClose={onClose} />
+      <Layout
+        contentWidth={560}
+        padding={6}
+        content={
+          <VStack gap={4}>
+            <HStack gap={2} vAlign="center">
+              <Text color="secondary" size="sm">Reporting</Text>
+              <Badge label={data.listing.name} variant="neutral" />
+            </HStack>
+            <ReportForm target={data.launchId ? "both" : "listing"} state={state} serverError={serverError} onSubmit={onSubmit} onClose={onClose} />
+          </VStack>
+        }
+      />
     </Page>
   );
 }

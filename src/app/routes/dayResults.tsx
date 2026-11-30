@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, EmptyState, Heading, HStack, Layout, List, Skeleton, Text, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, EmptyState, Heading, HStack, Layout, Skeleton, StatusDot, Text, Timestamp, Token, VStack } from "@astryxdesign/core";
 import { useLoaderData } from "react-router";
 import { addDays } from "../../domain/launch/calendar";
 import { type LaunchCardData, LaunchRow } from "../components/launch-row";
@@ -38,7 +38,16 @@ export function ResultsView({ me, results, state = resultsState(results) }: { me
     <Page me={me}>
       <Layout contentWidth={1120} padding={6} content={
       <VStack gap={4}>
-        <Heading level={1}>{results ? `Results for ${formatPtDay(day)}` : "Results"}</Heading>
+        <VStack gap={2}>
+          {results ? (
+            <HStack gap={2} vAlign="center">
+              <StatusDot variant={state === "final" ? "success" : state === "corrected" ? "warning" : "accent"} label={state === "final" ? "Final" : state === "corrected" ? "Corrected" : "Open to corrections"} />
+              <Badge label={state === "final" ? "Final" : state === "corrected" ? "Corrected" : "Revealed"} variant={state === "final" ? "success" : state === "corrected" ? "warning" : "info"} />
+              <Text color="secondary" size="sm">Revealed <Timestamp value={results.revealed_at} format="date_time" timezoneID="America/Los_Angeles" /></Text>
+            </HStack>
+          ) : null}
+          <Heading level={1} type="display-2">{results ? `Results for ${formatPtDay(day)}` : "Results"}</Heading>
+        </VStack>
         {state === "default" && results ? <Banner status="info" title="These results may still be corrected." description={`The day closes for corrections 3 days after the reveal (revealed ${formatPt(results.revealed_at)}).`} /> : null}
         {state === "corrected" && results ? <Banner status="warning" title={`These results were corrected on ${formatPt(results.corrected_at!)}.`} description={results.correction_note ?? undefined} /> : null}
         {state === "loading" ? (
@@ -48,21 +57,21 @@ export function ResultsView({ me, results, state = resultsState(results) }: { me
         ) : null}
         {state === "empty" ? <EmptyState title="No launches on this day" description="Nothing launched on this day, so there are no results." actions={<Button label="Back to today" href="/" />} /> : null}
         {results && (state === "default" || state === "corrected" || state === "final") ? (
-          <List hasDividers>
+          <VStack gap={3}>
             {results.items.map((r) => (
               <LaunchRow
                 key={r.launch.launch_id}
                 launch={r.launch}
-                marker={<Text weight="bold" hasTabularNumbers>{r.rank}</Text>}
+                marker={<Token label={`#${r.rank}`} size="lg" color={r.rank === 1 ? "orange" : "default"} />}
                 trailing={
                   <HStack gap={2} wrap="wrap">
-                    <Text hasTabularNumbers>{`Score ${r.score}`}</Text>
+                    <Text hasTabularNumbers weight="semibold">{`Score ${r.score}`}</Text>
                     {state === "final" ? r.awards.map((a) => <Badge key={`${a.period_kind}${a.period_key}${a.place}`} label={placeLabel(a)} variant="success" />) : null}
                   </HStack>
                 }
               />
             ))}
-          </List>
+          </VStack>
         ) : null}
         {results ? (
           <HStack gap={2} wrap="wrap">
