@@ -22,7 +22,7 @@ export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'", "script-src 'self' https://challenges.cloudflare.com https://flisk.si https://flisk.sh", "frame-src https://challenges.cloudflare.com",
   "connect-src 'self' https://challenges.cloudflare.com https://analytics.flisk.si", "img-src 'self' data: https:",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "base-uri 'none'",
-  "form-action 'self'", "frame-ancestors 'none'",
+  "form-action 'self'", "frame-ancestors 'self' https://analytics.flisk.si",
 ].join("; ");
 
 const htmlResponse = (html: string, status = 200) =>
