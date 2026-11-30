@@ -66,8 +66,11 @@ export function Page({ me, banner, current, children }: PageProps) {
       }}
     >
       <main>
-        {banner ? <Layout contentWidth={1120} padding={6} content={banner} /> : null}
-        {children}
+        {/* The page inset: Layout's own padding does not apply to a plain content node, so the space around every page lives here. */}
+        <VStack gap={5} paddingBlockStart={8} paddingBlockEnd={10} paddingInline={6}>
+          {banner ? <Layout contentWidth={1120} content={banner} /> : null}
+          {children}
+        </VStack>
       </main>
     </AppShell>
   );

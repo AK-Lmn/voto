@@ -13,6 +13,8 @@ export async function buildClient(outdir = "public/assets"): Promise<{ ok: boole
 
 if (import.meta.main) {
   mkdirSync("public/assets", { recursive: true });
+  // Astryx's own reset (layer "reset"): without it the browser's default margins on headings and lists show through.
+  cpSync("node_modules/@astryxdesign/core/src/reset.css", "public/assets/reset.css");
   cpSync("node_modules/@astryxdesign/core/dist/astryx.css", "public/assets/astryx.css");
   // The Stone theme's own fonts (Montserrat, Figtree, JetBrains Mono), served from Voto so no page waits on another host.
   cpSync("node_modules/@astryxdesign/theme-stone/fonts.css", "public/assets/theme-fonts.css");
