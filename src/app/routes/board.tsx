@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, Divider, EmptyState, Grid, Heading, HStack, Layout, Link, SegmentedControl, SegmentedControlItem, Skeleton, StatusDot, Text, Token, useToast, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, Card, Divider, EmptyState, Grid, Heading, HStack, Layout, Link, SegmentedControl, SegmentedControlItem, Skeleton, Text, Token, useToast, VStack } from "@astryxdesign/core";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router";
 import { addDays } from "../../domain/launch/calendar";
@@ -63,12 +63,12 @@ export function BoardView(v: BoardViewProps) {
           <VStack gap={6}>
             <HStack gap={4} wrap="wrap" justify="between" vAlign="end">
               <VStack gap={2}>
-                <HStack gap={2} vAlign="center">
-                  <StatusDot variant={v.locked ? "warning" : "accent"} label={v.locked ? "Votes locked" : "Sealed"} isPulsing={!v.locked} />
-                  <Badge label={v.locked ? "Locked" : "Sealed"} variant={v.locked ? "warning" : "info"} />
+                <HStack gap={3} vAlign="center" wrap="wrap">
+                  <Heading level={1}>Today's launches</Heading>
+                  <Badge label={v.locked ? "Votes locked" : "Sealed"} variant={v.locked ? "warning" : "info"} />
                 </HStack>
-                <Heading level={1} type="display-2">Today's launches</Heading>
                 <Text color="secondary">{v.board ? `${formatPtDay(v.board.day)} (Pacific Time). Votes are sealed until the day ends.` : "Votes are sealed until the day ends."}</Text>
+                {yesterday ? <Text color="secondary" size="sm">Shown in an order shuffled for you. It stays the same all day.</Text> : null}
               </VStack>
               {yesterday ? (
                 <SegmentedControl label="Today or past day" value="today" onChange={(x) => x === "past" && window.location.assign(yesterday)}>
@@ -79,12 +79,6 @@ export function BoardView(v: BoardViewProps) {
             </HStack>
             <Grid columns={{ minWidth: 320, max: 2 }} gap={6}>
               <VStack gap={3}>
-                {yesterday ? (
-                  <HStack gap={2} wrap="wrap" justify="between">
-                    <Text color="secondary" size="sm">Shown in an order shuffled for you. It stays the same all day.</Text>
-                    <Link href={yesterday}>See yesterday's results</Link>
-                  </HStack>
-                ) : null}
                 <BoardBody {...v} />
               </VStack>
               <VStack gap={4}>
@@ -98,14 +92,13 @@ export function BoardView(v: BoardViewProps) {
                     <Text color="secondary">Everyone votes in secret. After the day ends, results open with every vote counted by how much it can be trusted.</Text>
                   </VStack>
                 </Card>
-                <Card padding={5} variant="muted">
-                  <VStack gap={2}>
-                    <Heading level={2}>Your votes today</Heading>
-                    <HStack gap={2} vAlign="center" wrap="wrap">
-                      {v.me ? <Token label={`My votes: ${v.voted.length}`} color="orange" /> : <Text color="secondary">Sign in with GitHub to vote.</Text>}
-                    </HStack>
-                  </VStack>
+                <Card padding={5}>
+                  <HStack gap={3} vAlign="center" justify="between" wrap="wrap">
+                    <Heading level={3} accessibilityLevel={2}>Your votes today</Heading>
+                    {v.me ? <Token label={`My votes: ${v.voted.length}`} color="orange" /> : <Link href="/sign-in">Sign in to vote</Link>}
+                  </HStack>
                 </Card>
+                {yesterday ? <Link href={yesterday}>See yesterday's results</Link> : null}
               </VStack>
             </Grid>
           </VStack>
@@ -133,11 +126,13 @@ function BoardBody(v: BoardViewProps) {
     );
   if (v.state === "empty" || v.board.launches.length === 0)
     return (
-      <EmptyState
-        title="No launches yet today"
-        description="The next launch day starts at 00:01 Pacific Time. Come back then to see what launches."
-        actions={<Button label="Submit your product" href="/submit" variant="primary" />}
-      />
+      <Card padding={8}>
+        <EmptyState
+          title="No launches yet today"
+          description="The next launch day starts at 00:01 Pacific Time. Come back then to see what launches."
+          actions={<Button label="Submit your product" href="/submit" variant="primary" />}
+        />
+      </Card>
     );
   const board = v.board;
   if (v.deferRows)

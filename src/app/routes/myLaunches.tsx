@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, EmptyState, Grid, Heading, HStack, Layout, Link, pixel, proportional, Skeleton, StatusDot, Tab as TabItem, TabList, Table, type TableColumn, Text, Timestamp, useTableSortable, useTableSortableState, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, Card, EmptyState, Grid, Heading, HStack, Layout, Link, pixel, proportional, Skeleton, Tab as TabItem, TabList, Table, type TableColumn, Text, Timestamp, useTableSortable, useTableSortableState, VStack } from "@astryxdesign/core";
 import { useLoaderData } from "react-router";
 import { liveAt } from "../../domain/launch/calendar";
 import { Page } from "../components/page";
@@ -39,7 +39,6 @@ export interface MyLaunchesViewProps {
 }
 
 type Row = MyLaunchRow & Record<string, unknown>;
-const DOT: Record<string, "success" | "warning" | "error" | "accent" | "neutral"> = { success: "success", warning: "warning", error: "error", info: "accent", neutral: "neutral" };
 const COMPARATORS = { product: (a: Row, b: Row) => a.listing_name.localeCompare(b.listing_name), day: (a: Row, b: Row) => a.day.localeCompare(b.day), state: (a: Row, b: Row) => stateLine(a).label.localeCompare(stateLine(b).label) };
 
 const columnsFor = (onFix?: (launchId: string) => void | Promise<void>): TableColumn<Row>[] => [
@@ -72,7 +71,6 @@ const columnsFor = (onFix?: (launchId: string) => void | Promise<void>): TableCo
       return (
         <VStack gap={1}>
           <HStack gap={2} vAlign="center">
-            <StatusDot variant={DOT[s.variant] ?? "neutral"} label={s.label} />
             <Badge label={s.label} variant={s.variant} />
           </HStack>
           <Text size="sm" color="secondary">{s.detail}</Text>
@@ -91,10 +89,10 @@ const columnsFor = (onFix?: (launchId: string) => void | Promise<void>): TableCo
 function RowActions({ r, onFix }: { r: MyLaunchRow; onFix?: (launchId: string) => void | Promise<void> }) {
   return (
     <HStack gap={2} wrap="wrap">
-      {r.state === "rejected" ? <Button label="Fix it once" variant="secondary" onClick={() => onFix?.(r.id)} /> : null}
-      {r.state === "revealed" || r.state === "live" || r.state === "pulled" ? <Button label="Results" variant="secondary" href={`/me/launches/${r.id}/results`} /> : null}
-      {r.state === "scheduled" || r.state === "live" || r.state === "revealed" ? <Button label="Badge" variant="secondary" href={`/me/launches/${r.id}/badge`} /> : null}
-      {r.state === "scheduled" || r.state === "flagged" ? <Button label={r.needs_day ? "Pick a day" : "Edit"} variant="secondary" href={`/submit/form?listing=${r.listing_id}`} /> : null}
+      {r.state === "rejected" ? <Button label="Fix it once" size="sm" variant="secondary" onClick={() => onFix?.(r.id)} /> : null}
+      {r.state === "revealed" || r.state === "live" || r.state === "pulled" ? <Button label="Results" size="sm" variant="secondary" href={`/me/launches/${r.id}/results`} /> : null}
+      {r.state === "scheduled" || r.state === "live" || r.state === "revealed" ? <Button label="Badge" size="sm" variant="secondary" href={`/me/launches/${r.id}/badge`} /> : null}
+      {r.state === "scheduled" || r.state === "flagged" ? <Button label={r.needs_day ? "Pick a day" : "Edit"} size="sm" variant="secondary" href={`/submit/form?listing=${r.listing_id}`} /> : null}
     </HStack>
   );
 }
@@ -103,7 +101,7 @@ function Summary({ rows }: { rows: MyLaunchRow[] }) {
   const n = (tab: Tab) => rows.filter((r) => inTab(r, tab)).length;
   const tiles = [{ label: "All launches", value: rows.length }, { label: "Scheduled", value: n("scheduled") }, { label: "Live", value: n("live") }, { label: "Past", value: n("past") }];
   return (
-    <Grid columns={{ minWidth: 160 }} gap={3}>
+    <Grid columns={{ minWidth: 160, max: 4, repeat: "fit" }} gap={3}>
       {tiles.map((t) => (
         <Card key={t.label} padding={4}>
           <VStack gap={1}>
