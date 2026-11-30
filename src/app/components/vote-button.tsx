@@ -1,4 +1,4 @@
-import { Button, Dialog, HStack, Text, ToggleButton, VStack } from "@astryxdesign/core";
+import { Button, Dialog, HStack, Text, ToggleButton, Tooltip, useAnnounce, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { LockIcon } from "./icons";
 
@@ -21,24 +21,34 @@ export interface VoteButtonProps {
  */
 export function VoteButton({ state, signInHref, onVote, onTakeBack, confirmOpen = false }: VoteButtonProps) {
   const [confirming, setConfirming] = useState(confirmOpen);
+  const announce = useAnnounce();
   if (state === "signed_out") return <Button label="Vote" href={signInHref} variant="primary" />;
   const voted = state === "voted";
+  const toggle = (
+    <ToggleButton
+      label={voted ? "Sealed" : "Vote"}
+      icon={voted ? <LockIcon /> : undefined}
+      isPressed={voted}
+      isDisabled={state === "locked"}
+      onPressedChange={(next) => {
+        if (next) {
+          announce("Vote sealed. It opens with all others after the day ends.");
+          return onVote?.();
+        }
+        setConfirming(true);
+      }}
+    />
+  );
   return (
     <>
-      <ToggleButton
-        label={voted ? "Sealed" : "Vote"}
-        icon={voted ? <LockIcon /> : undefined}
-        isPressed={voted}
-        isDisabled={state === "locked"}
-        onPressedChange={(next) => (next ? onVote?.() : setConfirming(true))}
-      />
+      {voted ? <Tooltip content="Sealed: nobody sees it until the day ends. Press to take it back.">{toggle}</Tooltip> : toggle}
       {confirming ? (
       <Dialog isOpen={confirming} onOpenChange={setConfirming} width={360} aria-label="Take your vote back">
         <VStack gap={4}>
           <Text weight="bold">Take your vote back?</Text>
           <Text color="secondary">You can vote again until votes lock at 22:00 Pacific Time.</Text>
           <HStack gap={2} wrap="wrap">
-            <Button label="Take it back" onClick={() => { setConfirming(false); void onTakeBack?.(); }} />
+            <Button label="Take it back" onClick={() => { setConfirming(false); announce("Vote taken back."); void onTakeBack?.(); }} />
             <Button label="Keep my vote" variant="secondary" onClick={() => setConfirming(false)} />
           </HStack>
         </VStack>

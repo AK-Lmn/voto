@@ -1,4 +1,4 @@
-import { Banner, Button, Heading, VStack } from "@astryxdesign/core";
+import { Button, EmptyState, Layout } from "@astryxdesign/core";
 import { isRouteErrorResponse, useRouteError } from "react-router";
 import { Page } from "./page";
 
@@ -8,11 +8,17 @@ export function RouteError() {
   const missing = !error || (isRouteErrorResponse(error) && error.status === 404); // no error at all: the catch-all route
   return (
     <Page me={null}>
-      <VStack gap={3}>
-        <Heading level={1}>{missing ? "We could not find that" : "Something went wrong"}</Heading>
-        <Banner status={missing ? "info" : "error"} title={missing ? "That page does not exist or is not open to you." : "Please try again in a moment."} />
-        <Button label="Back to today's board" href="/" />
-      </VStack>
+      <Layout
+        contentWidth={1120}
+        padding={6}
+        content={
+          missing ? (
+            <EmptyState title="We could not find that" description="That page does not exist or is not open to you." actions={<Button label="Back to today's board" href="/" variant="primary" />} />
+          ) : (
+            <EmptyState title="Something went wrong" description="Please try again in a moment." actions={<Button label="Back to today's board" href="/" variant="primary" />} />
+          )
+        }
+      />
     </Page>
   );
 }

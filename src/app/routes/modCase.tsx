@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, CheckboxInput, FieldStatus, Heading, HStack, InfoTip, Layout, Link, MetadataList, MetadataListItem, RadioList, RadioListItem, Table, Text, TextArea, VStack } from "@astryxdesign/core";
+import { AlertDialog, Badge, Banner, Button, ButtonGroup, Card, CheckboxInput, Divider, FieldStatus, Grid, Heading, HStack, InfoTip, Item, Layout, Link, List, MetadataList, MetadataListItem, RadioList, RadioListItem, Table, Text, TextArea, Timestamp, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
@@ -100,7 +100,13 @@ function VotesSection({ votes, picked, onTogglePick, canPick, onLoadMore, loadin
   );
 }
 
+interface Confirm { title: string; description: string; actionLabel: string; run: () => void | Promise<void> }
+
+const KIND_BADGE: Record<string, "warning" | "info" | "error" | "neutral"> = { flagged_submission: "warning", report: "info", appeal: "neutral", relaunch_request: "neutral", ban_review: "error" };
+
 export function ModCaseView(v: ModCaseViewProps) {
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [working, setWorking] = useState(false);
   if (v.state === "denied" || !v.c)
     return (
       <Page me={v.me}>
@@ -116,81 +122,158 @@ export function ModCaseView(v: ModCaseViewProps) {
   const banner = decided ? (
     <Banner status="info" title={v.conflict ? "Another Moderator decided this case first." : `This case was decided: ${v.c.decision ?? "closed"}.`} endContent={<Link href="/mod">Back to the queue</Link>} />
   ) : undefined;
+  const ask = (c: Confirm) => setConfirm(c);
+  const decideWithConfirm = (label: string, decision: Decision, description: string) => () => ask({ title: `${label}?`, description, actionLabel: label, run: () => v.onDecide?.(decision) });
+  const evidenceRows = [
+    ...(v.c.note ? [{ id: "note", label: "Note", description: v.c.note }] : []),
+    ...(v.c.report_reason ? [{ id: "reason", label: "Reported as", description: v.c.report_reason.replace("_", " ") }] : []),
+    ...(v.listing?.website_url ? [{ id: "site", label: "Website", description: v.listing.website_url }] : []),
+  ];
   return (
     <Page me={v.me} banner={banner}>
       <Layout
-       contentWidth={1120}
+        contentWidth={1120}
         padding={6}
         content={
           <VStack gap={4}>
-            <Heading level={1}>Case: {v.state.replace("_", " ")}</Heading>
-            <Card padding={4}>
-              <VStack gap={2}>
-                <MetadataList>
-                  {v.listing ? <MetadataListItem label="Listing"><Link href={`/listings/${v.listing.id}`}>{v.listing.name}</Link></MetadataListItem> : null}
-                  {v.listing ? <MetadataListItem label="Tagline">{v.listing.tagline}</MetadataListItem> : null}
-                  {v.c.report_reason ? <MetadataListItem label="Reported as">{v.c.report_reason.replace("_", " ")}</MetadataListItem> : null}
-                  <MetadataListItem label="Opened">{formatPt(v.c.created_at)}</MetadataListItem>
-                </MetadataList>
-                {v.c.note ? <Text>{v.c.note}</Text> : null}
-              </VStack>
-            </Card>
-
-            {v.state === "flagged_submission" ? (
-              <Card padding={4}><VStack gap={3}>{reasonField}<HStack gap={2} wrap="wrap"><Button label="Approve" variant="primary" isDisabled={decided} onClick={() => v.onDecide?.("approved")} /><Button label="Reject" variant="secondary" isDisabled={decided} onClick={() => v.onDecide?.("rejected")} /></HStack></VStack></Card>
-            ) : null}
-
-            {v.state === "report" ? (
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              <Heading level={1}>Case: {v.state.replace("_", " ")}</Heading>
+              <Badge label={decided ? "Decided" : "Waiting"} variant={decided ? "success" : KIND_BADGE[v.state] ?? "neutral"} />
+            </HStack>
+            <Grid columns={{ minWidth: 320 }} gap={4} align="start">
               <Card padding={4}>
                 <VStack gap={3}>
-                  <RadioList label="What do you decide?" value={v.pick ?? ""} onChange={(x) => v.onPick?.(x)} isDisabled={decided}>
-                    <RadioListItem value="dismissed" label="Dismiss" description="The report is not right." />
-                    <RadioListItem value="approved" label="Fix or remove the listing" description="The reporter is told it was handled." />
-                  </RadioList>
-                  {reasonField}
-                  <Button label="Send decision" variant="primary" isDisabled={decided || !v.pick} onClick={() => v.onDecide?.(v.pick as Decision)} />
+                  <Heading level={3}>About this case</Heading>
+                  <MetadataList>
+                    {v.listing ? <MetadataListItem label="Listing"><Link href={`/listings/${v.listing.id}`}>{v.listing.name}</Link></MetadataListItem> : null}
+                    {v.listing ? <MetadataListItem label="Tagline">{v.listing.tagline}</MetadataListItem> : null}
+                    {v.c.report_reason ? <MetadataListItem label="Reported as">{v.c.report_reason.replace("_", " ")}</MetadataListItem> : null}
+                    <MetadataListItem label="Opened"><Timestamp value={v.c.created_at} format="date_time" timezoneID="America/Los_Angeles" isTimezoneShown /></MetadataListItem>
+                  </MetadataList>
+                  {evidenceRows.length ? (
+                    <>
+                      <Divider />
+                      <Heading level={3}>Evidence</Heading>
+                      <List>
+                        {evidenceRows.map((e) => (
+                          <Item key={e.id} label={e.label} description={e.description} />
+                        ))}
+                      </List>
+                    </>
+                  ) : null}
                 </VStack>
               </Card>
-            ) : null}
 
-            {v.state === "appeal" ? (
-              <Card padding={4}><VStack gap={3}>{reasonField}<HStack gap={2} wrap="wrap"><Button label="Uphold the appeal" variant="primary" isDisabled={decided} onClick={() => v.onDecide?.("upheld")} /><Button label="Close the appeal" variant="secondary" isDisabled={decided} onClick={() => v.onDecide?.("dismissed")} /></HStack></VStack></Card>
-            ) : null}
+              {v.state === "flagged_submission" ? (
+                <Card padding={4}>
+                  <VStack gap={3}>
+                    <Heading level={3}>Decide</Heading>
+                    {reasonField}
+                    <ButtonGroup label="Decision">
+                      <Button label="Approve" variant="primary" isDisabled={decided} onClick={() => v.onDecide?.("approved")} />
+                      <Button label="Reject" variant="secondary" isDisabled={decided} onClick={decideWithConfirm("Reject", "rejected", "The submission is rejected and the Maker is told your reason.")} />
+                    </ButtonGroup>
+                  </VStack>
+                </Card>
+              ) : null}
 
-            {v.state === "relaunch_request" ? (
-              <Card padding={4}><VStack gap={3}><Text>Allow a relaunch only after a material change.</Text>{reasonField}<HStack gap={2} wrap="wrap"><Button label="Allow the relaunch" variant="primary" isDisabled={decided} onClick={() => v.onDecide?.("approved")} /><Button label="Refuse" variant="secondary" isDisabled={decided} onClick={() => v.onDecide?.("rejected")} /></HStack></VStack></Card>
-            ) : null}
+              {v.state === "report" ? (
+                <Card padding={4}>
+                  <VStack gap={3}>
+                    <Heading level={3}>Decide</Heading>
+                    <RadioList label="What do you decide?" value={v.pick ?? ""} onChange={(x) => v.onPick?.(x)} isDisabled={decided}>
+                      <RadioListItem value="dismissed" label="Dismiss" description="The report is not right." />
+                      <RadioListItem value="approved" label="Fix or remove the listing" description="The reporter is told it was handled." />
+                    </RadioList>
+                    {reasonField}
+                    <Button label="Send decision" variant="primary" isDisabled={decided || !v.pick} onClick={() => v.onDecide?.(v.pick as Decision)} />
+                  </VStack>
+                </Card>
+              ) : null}
+
+              {v.state === "appeal" ? (
+                <Card padding={4}>
+                  <VStack gap={3}>
+                    <Heading level={3}>Decide</Heading>
+                    {reasonField}
+                    <ButtonGroup label="Decision">
+                      <Button label="Uphold the appeal" variant="primary" isDisabled={decided} onClick={() => v.onDecide?.("upheld")} />
+                      <Button label="Close the appeal" variant="secondary" isDisabled={decided} onClick={() => v.onDecide?.("dismissed")} />
+                    </ButtonGroup>
+                  </VStack>
+                </Card>
+              ) : null}
+
+              {v.state === "relaunch_request" ? (
+                <Card padding={4}>
+                  <VStack gap={3}>
+                    <Heading level={3}>Decide</Heading>
+                    <Text>Allow a relaunch only after a material change.</Text>
+                    {reasonField}
+                    <ButtonGroup label="Decision">
+                      <Button label="Allow the relaunch" variant="primary" isDisabled={decided} onClick={() => v.onDecide?.("approved")} />
+                      <Button label="Refuse" variant="secondary" isDisabled={decided} onClick={decideWithConfirm("Refuse", "rejected", "The relaunch is refused and the Maker is told your reason.")} />
+                    </ButtonGroup>
+                  </VStack>
+                </Card>
+              ) : null}
+            </Grid>
 
             {v.state === "ban_review" ? (
               <>
                 {v.votes ? <VotesSection votes={v.votes} picked={v.picked} onTogglePick={v.onTogglePick} canPick={!finalDay} onLoadMore={v.onLoadMore} loadingMore={v.loadingMore} onPickAllShown={v.onPickAllShown} /> : null}
-                <Card padding={4}>
-                  <VStack gap={3}>
-                    <Heading level={3}>Ban the Maker</Heading>
-                    <Text color="secondary">A ban needs recorded evidence that the Maker organized the votes. The launch is removed from its day; other listings stay.</Text>
-                    <TextArea label="Evidence" value={v.evidence ?? ""} onChange={v.onEvidenceChange} maxLength={5000} rows={4} isRequired isDisabled={decided} status={p.evidence ? { type: "error", message: p.evidence } : undefined} />
-                    {p.evidence ? <FieldStatus type="error" message={p.evidence} /> : null}
-                    <Button label="Ban with this evidence" variant="primary" isDisabled={decided || v.votes?.kind !== "table"} onClick={v.onBan} />
-                  </VStack>
-                </Card>
-                <Card padding={4}>
-                  <VStack gap={3}>
-                    <Heading level={3}>Re-score the day</Heading>
-                    {finalDay ? <Banner status="warning" title="The correction window is closed." description="A day is final 3 days after the reveal, so it cannot be re-scored." /> : <Text color="secondary">Tick the votes you have proven are automated or organized. They are set to zero, the ranks are updated and Visitors see that the results were corrected.</Text>}
-                    <RadioList label="Why are they set to zero?" value={v.rescoreReason ?? "coordinated"} onChange={(x) => v.onRescoreReasonChange?.(x as "automated" | "coordinated")} isDisabled={finalDay}>
-                      <RadioListItem value="coordinated" label="Organized votes" description="A group voted together." />
-                      <RadioListItem value="automated" label="Automation" description="A script or bot voted." />
-                    </RadioList>
-                    <TextArea label="Public note (optional)" description="Everyone who opens the results reads this. Leave it empty for a standard sentence. Do not write names or evidence here." value={v.correctionNote ?? ""} onChange={v.onCorrectionNoteChange} maxLength={500} rows={3} isDisabled={finalDay} status={p.correction_note ? { type: "error", message: p.correction_note } : undefined} />
-                    <Text size="sm" color="secondary">{(v.picked ?? []).length} selected</Text>
-                    <Button label="Re-score without the selected votes" variant="secondary" isDisabled={finalDay || v.votes?.kind !== "table" || !(v.picked ?? []).length} onClick={v.onRescore} />
-                  </VStack>
-                </Card>
-                <Card padding={4}><VStack gap={3}>{reasonField}<Button label="Dismiss the review" variant="secondary" isDisabled={decided} onClick={() => v.onDecide?.("dismissed")} /></VStack></Card>
+                <Grid columns={{ minWidth: 320 }} gap={4} align="start">
+                  <Card padding={4}>
+                    <VStack gap={3}>
+                      <Heading level={3}>Ban the Maker</Heading>
+                      <Text color="secondary">A ban needs recorded evidence that the Maker organized the votes. The launch is removed from its day; other listings stay.</Text>
+                      <TextArea label="Evidence" value={v.evidence ?? ""} onChange={v.onEvidenceChange} maxLength={5000} rows={4} isRequired isDisabled={decided} status={p.evidence ? { type: "error", message: p.evidence } : undefined} />
+                      {p.evidence ? <FieldStatus type="error" message={p.evidence} /> : null}
+                      <Button
+                        label="Ban with this evidence"
+                        variant="destructive"
+                        isDisabled={decided || v.votes?.kind !== "table"}
+                        onClick={() => ask({ title: "Ban the Maker?", description: "The Maker is banned and the launch is removed from its day. Your evidence is recorded. Only an appeal can undo this.", actionLabel: "Ban the Maker", run: () => v.onBan?.() })}
+                      />
+                    </VStack>
+                  </Card>
+                  <Card padding={4}>
+                    <VStack gap={3}>
+                      <Heading level={3}>Re-score the day</Heading>
+                      {finalDay ? <Banner status="warning" title="The correction window is closed." description="A day is final 3 days after the reveal, so it cannot be re-scored." /> : <Text color="secondary">Tick the votes you have proven are automated or organized. They are set to zero, the ranks are updated and Visitors see that the results were corrected.</Text>}
+                      <RadioList label="Why are they set to zero?" value={v.rescoreReason ?? "coordinated"} onChange={(x) => v.onRescoreReasonChange?.(x as "automated" | "coordinated")} isDisabled={finalDay}>
+                        <RadioListItem value="coordinated" label="Organized votes" description="A group voted together." />
+                        <RadioListItem value="automated" label="Automation" description="A script or bot voted." />
+                      </RadioList>
+                      <TextArea label="Public note (optional)" description="Everyone who opens the results reads this. Leave it empty for a standard sentence. Do not write names or evidence here." value={v.correctionNote ?? ""} onChange={v.onCorrectionNoteChange} maxLength={500} rows={3} isDisabled={finalDay} status={p.correction_note ? { type: "error", message: p.correction_note } : undefined} />
+                      <Text size="sm" color="secondary">{(v.picked ?? []).length} selected</Text>
+                      <Button label="Re-score without the selected votes" variant="secondary" isDisabled={finalDay || v.votes?.kind !== "table" || !(v.picked ?? []).length} onClick={v.onRescore} />
+                    </VStack>
+                  </Card>
+                  <Card padding={4}><VStack gap={3}>{reasonField}<Button label="Dismiss the review" variant="secondary" isDisabled={decided} onClick={() => v.onDecide?.("dismissed")} /></VStack></Card>
+                </Grid>
               </>
             ) : null}
           </VStack>
         }
+      />
+      <AlertDialog
+        isOpen={confirm !== null}
+        onOpenChange={(open) => { if (!open) setConfirm(null); }}
+        title={confirm?.title ?? ""}
+        description={confirm?.description ?? ""}
+        actionLabel={confirm?.actionLabel ?? "Confirm"}
+        isActionLoading={working}
+        onAction={async () => {
+          const run = confirm?.run;
+          setWorking(true);
+          try {
+            await run?.();
+          } finally {
+            setWorking(false);
+            setConfirm(null);
+          }
+        }}
       />
     </Page>
   );

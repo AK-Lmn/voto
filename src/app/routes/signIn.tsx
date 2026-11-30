@@ -1,4 +1,4 @@
-import { Banner, Button, Card, Heading, Spinner, Text, VStack } from "@astryxdesign/core";
+import { Banner, Button, Card, Divider, Heading, Layout, Spinner, Text, VStack } from "@astryxdesign/core";
 import { useEffect, useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
@@ -40,28 +40,40 @@ function plainPath(text: string): boolean {
 
 
 export function SignInView({ state, data, onChoose }: { state: SignInState; data: Pick<SignInData, "loginBase" | "returnTo" | "providers">; onChoose?: (provider: "github" | "google") => void }) {
+  const providers = data.providers ?? ["github", "google"];
+  const choose = (provider: "github" | "google") => (onChoose ? (e: { preventDefault?: () => void }) => { e.preventDefault?.(); onChoose(provider); } : undefined);
   return (
     <Page me={null}>
-      <VStack gap={4}>
-        <Card padding={6} maxWidth={420}>
-          <VStack gap={3}>
-            <Heading level={1}>Sign in to vote</Heading>
-            {state === "error" ? <Banner status="error" title="Sign-in did not finish." description="Try again with GitHub or Google." /> : null}
-            {state === "redirecting" ? (
-              <VStack gap={2}>
-                <Spinner label="Sending you to the sign-in page" />
-                <Button label="Taking you to sign in" isLoading isDisabled />
+      <Layout
+        contentWidth={460}
+        padding={6}
+        content={
+          <VStack gap={4} hAlign="center" paddingBlock={10}>
+            <Card padding={8} width="100%">
+              <VStack gap={4} hAlign="stretch">
+                <VStack gap={1} hAlign="center">
+                  <Heading level={1} justify="center">Sign in to vote</Heading>
+                  <Text color="secondary" size="sm" justify="center">One account, one vote a day. No password to remember.</Text>
+                </VStack>
+                {state === "error" ? <Banner status="error" title="Sign-in did not finish." description="Try again with GitHub or Google." /> : null}
+                {state === "redirecting" ? (
+                  <VStack gap={2} hAlign="stretch">
+                    <Spinner label="Sending you to the sign-in page" />
+                    <Button label="Taking you to sign in" isLoading isDisabled />
+                  </VStack>
+                ) : (
+                  <VStack gap={2} hAlign="stretch">
+                    {providers.includes("github") ? <Button label="Continue with GitHub" href={providerHref(data, "github")} onClick={choose("github")} variant="primary" /> : null}
+                    {providers.includes("google") ? <Button label="Continue with Google" href={providerHref(data, "google")} onClick={choose("google")} variant="secondary" /> : null}
+                  </VStack>
+                )}
+                <Divider />
+                <Text color="secondary" size="sm" justify="center">You come back to what you were doing.</Text>
               </VStack>
-            ) : (
-              <VStack gap={2}>
-                {(data.providers ?? ["github", "google"]).includes("github") ? <Button label="Continue with GitHub" href={providerHref(data, "github")} onClick={onChoose ? (e: { preventDefault?: () => void }) => { e.preventDefault?.(); onChoose("github"); } : undefined} variant="primary" /> : null}
-                {(data.providers ?? ["github", "google"]).includes("google") ? <Button label="Continue with Google" href={providerHref(data, "google")} onClick={onChoose ? (e: { preventDefault?: () => void }) => { e.preventDefault?.(); onChoose("google"); } : undefined} /> : null}
-              </VStack>
-            )}
-            <Text color="secondary">You come back to what you were doing.</Text>
+            </Card>
           </VStack>
-        </Card>
-      </VStack>
+        }
+      />
     </Page>
   );
 }

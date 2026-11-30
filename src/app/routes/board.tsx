@@ -1,4 +1,4 @@
-import { Banner, Button, Card, EmptyState, Grid, Heading, HStack, Layout, Link, List, SegmentedControl, SegmentedControlItem, Skeleton, Text, useToast, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, Card, Divider, EmptyState, Grid, Heading, HStack, Layout, Link, SegmentedControl, SegmentedControlItem, Skeleton, StatusDot, Text, Token, useToast, VStack } from "@astryxdesign/core";
 import { useEffect, useMemo, useState } from "react";
 import { useLoaderData } from "react-router";
 import { addDays } from "../../domain/launch/calendar";
@@ -63,7 +63,11 @@ export function BoardView(v: BoardViewProps) {
           <VStack gap={6}>
             <HStack gap={4} wrap="wrap" justify="between" vAlign="end">
               <VStack gap={2}>
-                <Heading level={1} type="display-3">Today's launches</Heading>
+                <HStack gap={2} vAlign="center">
+                  <StatusDot variant={v.locked ? "warning" : "accent"} label={v.locked ? "Votes locked" : "Sealed"} isPulsing={!v.locked} />
+                  <Badge label={v.locked ? "Locked" : "Sealed"} variant={v.locked ? "warning" : "info"} />
+                </HStack>
+                <Heading level={1} type="display-2">Today's launches</Heading>
                 <Text color="secondary">{v.board ? `${formatPtDay(v.board.day)} (Pacific Time). Votes are sealed until the day ends.` : "Votes are sealed until the day ends."}</Text>
               </VStack>
               {yesterday ? (
@@ -73,31 +77,33 @@ export function BoardView(v: BoardViewProps) {
                 </SegmentedControl>
               ) : null}
             </HStack>
-            <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
-              <Card padding={4}>
-                <VStack gap={3}>
-                  {yesterday ? (
-                    <HStack gap={2} wrap="wrap" justify="between">
-                      <Text color="secondary" size="sm">Shown in an order shuffled for you. It stays the same all day.</Text>
-                      <Link href={yesterday}>See yesterday's results</Link>
-                    </HStack>
-                  ) : null}
-                  <BoardBody {...v} />
-                </VStack>
-              </Card>
+            <Grid columns={{ minWidth: 320, max: 2 }} gap={6}>
+              <VStack gap={3}>
+                {yesterday ? (
+                  <HStack gap={2} wrap="wrap" justify="between">
+                    <Text color="secondary" size="sm">Shown in an order shuffled for you. It stays the same all day.</Text>
+                    <Link href={yesterday}>See yesterday's results</Link>
+                  </HStack>
+                ) : null}
+                <BoardBody {...v} />
+              </VStack>
               <VStack gap={4}>
                 <Card padding={5}>
                   <VStack gap={3}>
                     <Heading level={2}>How ranking works</Heading>
                     <Text><Text weight="bold">Sealed all day.</Text> Nobody sees counts or ranks until the day ends, makers included.</Text>
+                    <Divider />
                     <Text><Text weight="bold">Your own order.</Text> Everyone gets a different shuffle, so no slot is worth buying.</Text>
+                    <Divider />
                     <Text color="secondary">Everyone votes in secret. After the day ends, results open with every vote counted by how much it can be trusted.</Text>
                   </VStack>
                 </Card>
-                <Card padding={5}>
+                <Card padding={5} variant="muted">
                   <VStack gap={2}>
                     <Heading level={2}>Your votes today</Heading>
-                    <Text color="secondary">{v.me ? `My votes: ${v.voted.length}` : "Sign in with GitHub to vote."}</Text>
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      {v.me ? <Token label={`My votes: ${v.voted.length}`} color="orange" /> : <Text color="secondary">Sign in with GitHub to vote.</Text>}
+                    </HStack>
                   </VStack>
                 </Card>
               </VStack>
@@ -152,7 +158,7 @@ function BoardBody(v: BoardViewProps) {
     );
   return (
     <VStack gap={2}>
-      <List hasDividers>
+      <VStack gap={3}>
         {(v.launches ?? board.launches).map((l) => (
           <LaunchRow
             key={l.launch_id}
@@ -167,7 +173,7 @@ function BoardBody(v: BoardViewProps) {
             }
           />
         ))}
-      </List>
+      </VStack>
       <HStack gap={1} wrap="wrap">
         <Text color="secondary" size="sm">Next launch day starts</Text>
         <Text color="secondary" size="sm"><PtTime at={board.next_day_starts_at} /></Text>

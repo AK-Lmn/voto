@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, Heading, HStack, Layout, Link, Spinner, Text, TextArea, useToast, VStack } from "@astryxdesign/core";
+import { Badge, Banner, Button, Card, CodeBlock, Heading, HStack, Layout, Link, Spinner, Text, useClipboard, useToast, VStack } from "@astryxdesign/core";
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
@@ -25,6 +25,7 @@ export interface BadgeViewProps {
 
 /** SCR-09. The badge says "Launching today" while sealed and never a count; after the reveal it shows rank and date (AC-27). */
 export function BadgeView(v: BadgeViewProps) {
+  const { copy, isCopied } = useClipboard({ announce: "Badge code copied." });
   const banner =
     v.state === "not_found" ? <Banner status="warning" title="We could not find the badge on your site yet." description="Publish the code on your website, then try again." endContent={<Button label="Try again" onClick={v.onVerify} />} />
     : v.state === "verified" ? <Banner status="success" title="Badge found. Your listing is marked as verified." />
@@ -32,7 +33,7 @@ export function BadgeView(v: BadgeViewProps) {
   return (
     <Page me={v.me} banner={banner}>
       <Layout
-       contentWidth={1120}
+        contentWidth={1120}
         padding={6}
         content={
           <VStack gap={4}>
@@ -47,9 +48,9 @@ export function BadgeView(v: BadgeViewProps) {
                     <Text size="sm" color="secondary">{v.revealed ? "Shows rank and date" : "While votes are sealed"}</Text>
                   </VStack>
                 </HStack>
-                <TextArea label="Badge code" value={v.embed} isReadOnly rows={3} />
+                <CodeBlock code={v.embed} title="Badge code" hasLanguageLabel={false} hasCopyButton={false} isWrapped width="100%" />
                 <HStack gap={2} wrap="wrap">
-                  <Button label="Copy" variant="secondary" onClick={v.onCopy} />
+                  <Button label={isCopied ? "Copied" : "Copy"} variant="secondary" onClick={async () => { if (await copy(v.embed)) await v.onCopy?.(); }} />
                   <Button label="Check my website" variant="primary" isLoading={v.state === "verifying"} onClick={v.onVerify} />
                   {v.state === "verified" ? <Badge label="Verified" variant="success" /> : null}
                 </HStack>
@@ -78,7 +79,6 @@ export default function BadgeRoute() {
       imageUrl={d.imageUrl}
       revealed={d.revealed}
       onCopy={async () => {
-        await navigator.clipboard?.writeText(d.embed);
         toast({ body: "Badge code copied." });
       }}
       onVerify={async () => {

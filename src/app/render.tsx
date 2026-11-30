@@ -71,7 +71,7 @@ export async function renderPage(request: Request, deps?: Deps): Promise<Respons
   const leaf = context.matches.at(-1)?.route.id;
   const url = new URL(request.url);
   const canonical = `${url.origin}${url.pathname}`; // no query: a sign-in token or a link must never be copied into a tag
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${headTags(headFor(leaf, failed ? undefined : context.loaderData[leaf ?? ""], status !== 404), canonical)}${siteKey ? `<meta name="voto-turnstile-key" content="${esc(siteKey)}">` : ""}<link rel="stylesheet" href="/assets/astryx.css"><style>${themeCss}</style></head><body><div id="root">${body}</div>${data}<script type="module" src="/assets/client.js"></script></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${headTags(headFor(leaf, failed ? undefined : context.loaderData[leaf ?? ""], status !== 404), canonical)}${siteKey ? `<meta name="voto-turnstile-key" content="${esc(siteKey)}">` : ""}<link rel="stylesheet" href="/assets/theme-fonts.css"><link rel="stylesheet" href="/assets/astryx.css"><style>${themeCss}</style></head><body><div id="root">${body}</div>${data}<script type="module" src="/assets/client.js"></script></body></html>`;
   const boardOk = status === 200 && !failed && !!(context.loaderData["SCR-01"] as { board?: unknown } | undefined)?.board;
   if (snap && deps && boardOk) await deps.snapshots.put("page", snap.id, snap.state, html, snap.version, LIVE_TTL_SECONDS).catch(() => {});
   return htmlResponse(html, status);

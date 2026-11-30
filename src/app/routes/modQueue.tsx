@@ -1,10 +1,10 @@
-import { Badge, Button, Card, EmptyState, Heading, Item, Layout, Link, List, Skeleton, Text, VStack } from "@astryxdesign/core";
+import { Badge, Button, Card, EmptyState, Heading, HStack, Item, Layout, Link, List, Skeleton, Table, Text, Timestamp, VStack } from "@astryxdesign/core";
 import { useLoaderData } from "react-router";
 import { Page } from "../components/page";
 import type { Me } from "../context";
-import { formatPt, formatPtDay } from "../lib/time";
+import { formatPtDay } from "../lib/time";
 
-export interface CaseItem { id: string; kind: string; state: string; listing_id: string | null; launch_id: string | null; report_reason: string | null; note: string | null; created_at: string }
+export interface CaseItem extends Record<string, unknown> { id: string; kind: string; state: string; listing_id: string | null; launch_id: string | null; report_reason: string | null; note: string | null; created_at: string }
 export interface ModQueueLoaderData { me: Me; denied: boolean; cases: CaseItem[]; hasNext: boolean; next: string | null; correctionDays: string[] }
 export type ModQueueState = "default" | "empty" | "loading" | "denied";
 
@@ -46,23 +46,31 @@ export function ModQueueView(v: ModQueueViewProps) {
                   const rows = v.cases.filter((c) => c.kind === g.kind);
                   return rows.length ? (
                     <VStack key={g.kind} gap={2}>
-                      <Heading level={2}>{g.title} <Badge label={String(rows.length)} variant="neutral" /></Heading>
-                      <List>
-                        {rows.map((c) => (
-                          <Item
-                            key={c.id}
-                            label={<Link href={`/mod/cases/${c.id}`}>{c.report_reason ? REASON[c.report_reason] ?? c.report_reason : g.title.replace(/s$/, "")}</Link>}
-                            description={<><Text>{c.note ?? "No note."}</Text><Text size="sm" color="secondary">{formatPt(c.created_at)}</Text></>}
-                            endContent={<Button label={g.open} variant="secondary" href={`/mod/cases/${c.id}`} />}
-                          />
-                        ))}
-                      </List>
+                      <HStack gap={2} vAlign="center">
+                        <Heading level={2}>{g.title}</Heading>
+                        <Badge label={String(rows.length)} variant="neutral" />
+                      </HStack>
+                      <Table
+                        data={rows}
+                        idKey="id"
+                        hasHover
+                        columns={[
+                          { key: "case", header: "Case", renderCell: (c) => <Link href={`/mod/cases/${c.id}`}>{c.report_reason ? REASON[c.report_reason] ?? c.report_reason : g.title.replace(/s$/, "")}</Link> },
+                          { key: "note", header: "Note", renderCell: (c) => <Text>{c.note ?? "No note."}</Text> },
+                          { key: "state", header: "State", renderCell: (c) => <Badge label={c.state === "open" ? "Waiting" : c.state} variant={c.state === "open" ? "warning" : "neutral"} /> },
+                          { key: "created_at", header: "Opened", renderCell: (c) => <Timestamp value={c.created_at} format="date_time" timezoneID="America/Los_Angeles" isTimezoneShown /> },
+                          { key: "open", header: "", align: "end", renderCell: (c) => <Button label={g.open} variant="secondary" size="sm" href={`/mod/cases/${c.id}`} /> },
+                        ]}
+                      />
                     </VStack>
                   ) : null;
                 })}
                 {days.length ? (
                   <VStack gap={2}>
-                    <Heading level={2}>Correction window <Badge label={String(days.length)} variant="neutral" /></Heading>
+                    <HStack gap={2} vAlign="center">
+                      <Heading level={2}>Correction window</Heading>
+                      <Badge label={String(days.length)} variant="neutral" />
+                    </HStack>
                     <Text color="secondary">Days revealed less than 3 days ago can still be re-scored from a ban review.</Text>
                     <List>{days.map((d) => <Item key={d} label={<Link href={`/days/${d}`}>{formatPtDay(d)}</Link>} />)}</List>
                   </VStack>

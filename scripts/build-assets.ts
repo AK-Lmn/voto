@@ -14,6 +14,9 @@ export async function buildClient(outdir = "public/assets"): Promise<{ ok: boole
 if (import.meta.main) {
   mkdirSync("public/assets", { recursive: true });
   cpSync("node_modules/@astryxdesign/core/dist/astryx.css", "public/assets/astryx.css");
+  // The Stone theme's own fonts (Montserrat, Figtree, JetBrains Mono), served from Voto so no page waits on another host.
+  cpSync("node_modules/@astryxdesign/theme-stone/fonts.css", "public/assets/theme-fonts.css");
+  cpSync("node_modules/@astryxdesign/theme-stone/fonts", "public/assets/fonts", { recursive: true });
   const { ok, logs } = await buildClient();
   if (!ok) {
     console.error(logs.join("\n"));

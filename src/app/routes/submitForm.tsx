@@ -1,5 +1,5 @@
 import type { ISODateString } from "@astryxdesign/core";
-import { Banner, Button, Card, CheckboxList, CheckboxListItem, DateInput, FieldStatus, FormLayout, Heading, HStack, Layout, NumberInput, Selector, TextArea, TextInput, Thumbnail, VStack } from "@astryxdesign/core";
+import { Banner, Button, Card, CheckboxList, CheckboxListItem, DateInput, Divider, FieldStatus, FormLayout, Grid, Heading, HStack, InfoTip, Layout, NumberInput, Selector, Text, TextArea, TextInput, Thumbnail, VStack } from "@astryxdesign/core";
 import { useEffect, useState } from "react";
 import { useLoaderData } from "react-router";
 import { isSharedHost } from "../../domain/launch/product-key";
@@ -101,7 +101,9 @@ export function SubmitFormView(v: SubmitFormViewProps) {
   const { values } = v;
   const showBasics = !priceOnly;
 
-  const banner = formBanner(v, p, live, priceOnly);
+  const importStates: SubmitFormState[] = ["import_ready", "importing", "import_limited", "import_failed"];
+  const importBanner = importStates.includes(v.state) ? formBanner(v, p, live, priceOnly) : undefined; // the read-the-page ask sits right above the form
+  const banner = importBanner ? undefined : formBanner(v, p, live, priceOnly);
 
   return (
     <Page me={v.me} banner={banner}>
@@ -125,68 +127,111 @@ export function SubmitFormView(v: SubmitFormViewProps) {
                 </VStack>
               </Card>
             ) : null}
+            {importBanner}
             <FormLayout>
-              {showBasics ? (
-                <>
-                  <HStack gap={3} wrap="wrap">
-                    {values.logo_url ? <Thumbnail src={values.logo_url} alt="" label={values.name || "Logo"} /> : null}
-                    <TextInput label="Logo address" description={mark("logo_url")} value={values.logo_url} onChange={(x) => set({ logo_url: x })} isOptional isDisabled={locked} status={err("logo_url")} />
-                  </HStack>
-                  <TextInput label="Name" description={mark("name")} value={values.name} onChange={(x) => set({ name: x })} isRequired isDisabled={locked} status={err("name")} />
-                  <TextInput label="Tagline" description={mark("tagline") ?? `${values.tagline.length} of 70 characters`} value={values.tagline} onChange={(x) => set({ tagline: x })} isRequired isDisabled={locked} status={err("tagline")} />
-                  <TextInput label="Website" description={mark("website_url")} type="url" value={values.website_url} onChange={(x) => set({ website_url: x })} isDisabled={locked} status={err("website_url")} />
-                  <TextInput label="App store page" description={mark("app_store_url")} type="url" value={values.app_store_url} onChange={(x) => set({ app_store_url: x })} isOptional isDisabled={locked} status={err("app_store_url")} />
-                  <Selector label="Category" description={mark("category")} options={CATEGORIES} value={values.category} onChange={(x) => set({ category: x })} isRequired isDisabled={locked} status={err("category")} />
-                  <Selector label="Kind" description={mark("kind")} options={KINDS} value={values.kind} onChange={(x) => set({ kind: x })} isRequired isDisabled={locked} />
-                  <CheckboxList label="Platforms" description={mark("platforms")} value={values.platforms} onChange={(x) => set({ platforms: x })} isRequired isDisabled={locked} status={err("platforms")}>
-                    {PLATFORMS.map((pl) => (
-                      <CheckboxListItem key={pl} value={pl} label={pl} />
-                    ))}
-                  </CheckboxList>
-                </>
-              ) : null}
-              <Selector label="Pricing" description={mark("pricing_model")} options={PRICING_MODELS} value={values.pricing_model || undefined} onChange={(x) => set({ pricing_model: x as FormValues["pricing_model"] })} isRequired status={err("pricing_model")} />
-              {values.plans.map((pl, i) => {
-                const setPlan = (patch: Partial<(typeof values.plans)[number]>) => set({ plans: values.plans.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-                return (
-                  <HStack key={`plan-${i}`} gap={2} wrap="wrap">
-                    <TextInput label={`Plan ${i + 1} name`} description={i === 0 ? mark("plans") : undefined} value={pl.name} onChange={(x) => setPlan({ name: x })} status={err(`plans[${i}].name`)} />
-                    <TextInput label={`Plan ${i + 1} price`} value={pl.amount} onChange={(x) => setPlan({ amount: x })} status={err(`plans[${i}].amount_minor`)} />
-                    <TextInput label="Currency" value={pl.currency} onChange={(x) => setPlan({ currency: x })} status={err(`plans[${i}].currency`)} />
-                    <Selector label="Billed" options={["once", "month", "year"]} value={pl.period} onChange={(x) => setPlan({ period: x as Period })} />
-                    <Button label="Remove plan" variant="secondary" onClick={() => set({ plans: values.plans.filter((_, j) => j !== i) })} />
-                  </HStack>
-                );
-              })}
-              {p.plans ? <FieldStatus type="error" message={p.plans} /> : null}
-              <Button label="Add a plan" variant="secondary" onClick={() => set({ plans: [...values.plans, { name: "", amount: "", currency: "USD", period: "month" }] })} />
-              {isPaid(values.pricing_model) || values.pricing_model === "freemium" ? (
-                <NumberInput label="Free trial days" value={values.free_trial_days ? Number(values.free_trial_days) : null} hasClear onChange={(x) => set({ free_trial_days: x ? String(x) : "" })} min={1} isIntegerOnly isOptional status={err("free_trial_days")} />
-              ) : null}
-              <TextInput label="Pricing page" description={mark("pricing_url")} type="url" value={values.pricing_url} onChange={(x) => set({ pricing_url: x })} isOptional status={err("pricing_url")} />
-              <TextInput label="Refunds" value={values.refunds} onChange={(x) => set({ refunds: x })} isOptional status={err("refunds")} />
-              <TextInput label="Launch offer" description="Shown until its end date." value={values.offer_text} onChange={(x) => set({ offer_text: x })} isOptional status={err("offer.text")} />
-              <DateInput label="Offer ends on" value={iso(values.offer_ends_on)} onChange={(x) => set({ offer_ends_on: x ?? "" })} hasClear isOptional status={err("offer.ends_on")} />
-              <TextInput label="Source repo" description="owner/name, if your product is open source." value={values.source_repo} onChange={(x) => set({ source_repo: x })} isOptional status={err("source_repo")} />
-              {!priceOnly ? (
-                <DateInput
-                  label="Launch day"
-                  description={dayHint(dayClosed, live, range)}
-                  value={iso(values.day)}
-                  onChange={(x) => set({ day: x ?? "" })}
-                  min={iso(range.min)}
-                  max={iso(range.max)}
-                  isRequired
-                  isDisabled={dayClosed}
-                  status={err("day")}
-                />
-              ) : null}
-              <Button label="Submit for launch" variant="primary" isLoading={submitting} onClick={v.onSubmit} />
+              <VStack gap={4}>
+                {showBasics ? (
+                  <Card padding={6}>
+                    <VStack gap={4}>
+                      <FormSectionHeader title="Basics" description="What Visitors see first on your listing." />
+                      <HStack gap={3} wrap="wrap" vAlign="end">
+                        {values.logo_url ? <Thumbnail src={values.logo_url} alt="" label={values.name || "Logo"} /> : null}
+                        <TextInput label="Logo address" description={mark("logo_url")} value={values.logo_url} onChange={(x) => set({ logo_url: x })} isOptional isDisabled={locked} status={err("logo_url")} />
+                      </HStack>
+                      <Grid columns={{ minWidth: 260 }} gap={4}>
+                        <TextInput label="Name" description={mark("name")} value={values.name} onChange={(x) => set({ name: x })} isRequired isDisabled={locked} status={err("name")} />
+                        <TextInput label="Tagline" description={mark("tagline") ?? `${values.tagline.length} of 70 characters`} value={values.tagline} onChange={(x) => set({ tagline: x })} isRequired isDisabled={locked} status={err("tagline")} />
+                        <TextInput label="Website" description={mark("website_url")} type="url" value={values.website_url} onChange={(x) => set({ website_url: x })} isDisabled={locked} status={err("website_url")} />
+                        <TextInput label="App store page" description={mark("app_store_url")} type="url" value={values.app_store_url} onChange={(x) => set({ app_store_url: x })} isOptional isDisabled={locked} status={err("app_store_url")} />
+                        <Selector label="Category" description={mark("category")} options={CATEGORIES} value={values.category} onChange={(x) => set({ category: x })} isRequired isDisabled={locked} status={err("category")} />
+                        <Selector label="Kind" description={mark("kind")} options={KINDS} value={values.kind} onChange={(x) => set({ kind: x })} isRequired isDisabled={locked} />
+                      </Grid>
+                      <CheckboxList label="Platforms" description={mark("platforms")} value={values.platforms} onChange={(x) => set({ platforms: x })} isRequired isDisabled={locked} status={err("platforms")}>
+                        {PLATFORMS.map((pl) => (
+                          <CheckboxListItem key={pl} value={pl} label={pl} />
+                        ))}
+                      </CheckboxList>
+                    </VStack>
+                  </Card>
+                ) : null}
+                <Card padding={6}>
+                  <VStack gap={4}>
+                    <FormSectionHeader title="Pricing" description="What the listing tells Visitors it costs." help="Plans are shown exactly as you enter them. Keep them in step with your pricing page." />
+                    <Selector label="Pricing" description={mark("pricing_model")} options={PRICING_MODELS} value={values.pricing_model || undefined} onChange={(x) => set({ pricing_model: x as FormValues["pricing_model"] })} isRequired status={err("pricing_model")} />
+                    {values.plans.map((pl, i) => {
+                      const setPlan = (patch: Partial<(typeof values.plans)[number]>) => set({ plans: values.plans.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                      return (
+                        <Card key={`plan-${i}`} padding={4} variant="muted">
+                          <VStack gap={3}>
+                            <Grid columns={{ minWidth: 150 }} gap={3}>
+                              <TextInput label={`Plan ${i + 1} name`} description={i === 0 ? mark("plans") : undefined} value={pl.name} onChange={(x) => setPlan({ name: x })} status={err(`plans[${i}].name`)} />
+                              <TextInput label={`Plan ${i + 1} price`} value={pl.amount} onChange={(x) => setPlan({ amount: x })} status={err(`plans[${i}].amount_minor`)} />
+                              <TextInput label="Currency" value={pl.currency} onChange={(x) => setPlan({ currency: x })} status={err(`plans[${i}].currency`)} />
+                              <Selector label="Billed" options={["once", "month", "year"]} value={pl.period} onChange={(x) => setPlan({ period: x as Period })} />
+                            </Grid>
+                            <HStack gap={2}>
+                              <Button label="Remove plan" variant="secondary" size="sm" onClick={() => set({ plans: values.plans.filter((_, j) => j !== i) })} />
+                            </HStack>
+                          </VStack>
+                        </Card>
+                      );
+                    })}
+                    {p.plans ? <FieldStatus type="error" message={p.plans} /> : null}
+                    <HStack gap={2}>
+                      <Button label="Add a plan" variant="secondary" onClick={() => set({ plans: [...values.plans, { name: "", amount: "", currency: "USD", period: "month" }] })} />
+                    </HStack>
+                    <Divider />
+                    <Grid columns={{ minWidth: 260 }} gap={4}>
+                      {isPaid(values.pricing_model) || values.pricing_model === "freemium" ? (
+                        <NumberInput label="Free trial days" value={values.free_trial_days ? Number(values.free_trial_days) : null} hasClear onChange={(x) => set({ free_trial_days: x ? String(x) : "" })} min={1} isIntegerOnly isOptional status={err("free_trial_days")} />
+                      ) : null}
+                      <TextInput label="Pricing page" description={mark("pricing_url")} type="url" value={values.pricing_url} onChange={(x) => set({ pricing_url: x })} isOptional status={err("pricing_url")} />
+                      <TextInput label="Refunds" value={values.refunds} onChange={(x) => set({ refunds: x })} isOptional status={err("refunds")} />
+                      <TextInput label="Source repo" description="owner/name, if your product is open source." value={values.source_repo} onChange={(x) => set({ source_repo: x })} isOptional status={err("source_repo")} />
+                      <TextInput label="Launch offer" description="Shown until its end date." value={values.offer_text} onChange={(x) => set({ offer_text: x })} isOptional status={err("offer.text")} />
+                      <DateInput label="Offer ends on" value={iso(values.offer_ends_on)} onChange={(x) => set({ offer_ends_on: x ?? "" })} hasClear isOptional status={err("offer.ends_on")} />
+                    </Grid>
+                  </VStack>
+                </Card>
+                {!priceOnly ? (
+                  <Card padding={6}>
+                    <VStack gap={4}>
+                      <FormSectionHeader title="Launch day" description="Votes are sealed until your day ends." help="Your launch goes live at 00:01 Pacific Time on the day you pick. Until two days before it you can still move the day." />
+                      <DateInput
+                        label="Launch day"
+                        description={dayHint(dayClosed, live, range)}
+                        value={iso(values.day)}
+                        onChange={(x) => set({ day: x ?? "" })}
+                        min={iso(range.min)}
+                        max={iso(range.max)}
+                        isRequired
+                        isDisabled={dayClosed}
+                        status={err("day")}
+                      />
+                    </VStack>
+                  </Card>
+                ) : null}
+                <HStack gap={2}>
+                  <Button label="Submit for launch" variant="primary" isLoading={submitting} onClick={v.onSubmit} />
+                </HStack>
+              </VStack>
             </FormLayout>
           </VStack>
         }
       />
     </Page>
+  );
+}
+
+function FormSectionHeader({ title, description, help }: { title: string; description: string; help?: string }) {
+  return (
+    <VStack gap={1}>
+      <HStack gap={1} vAlign="center">
+        <Heading level={2}>{title}</Heading>
+        {help ? <InfoTip content={help} label={`About ${title.toLowerCase()}`} /> : null}
+      </HStack>
+      <Text color="secondary" size="sm">{description}</Text>
+    </VStack>
   );
 }
 
