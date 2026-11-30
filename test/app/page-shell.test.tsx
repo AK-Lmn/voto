@@ -30,7 +30,7 @@ describe("the HTML a browser receives", () => {
   test("no inline script runs: every script is the bundle or inert JSON, and the policy forbids the rest", async () => {
     await liveLaunch(w);
     const p = await page(w, "/");
-    for (const m of p.html.matchAll(/<script\b([^>]*)>/g)) expect(m[1], m[0]).toMatch(/src="\/assets\/client\.js"|type="application\/json"/);
+    for (const m of p.html.matchAll(/<script\b([^>]*)>/g)) expect(m[1], m[0]).toMatch(/src="\/assets\/client\.js"|src="https:\/\/flisk\.si\/assets\/bar\.js"|type="application\/json"/);
     const csp = p.headers.get("content-security-policy") ?? "";
     expect(csp).toContain("script-src 'self' https://challenges.cloudflare.com");
     expect(csp.match(/script-src[^;]*/)![0]).not.toContain("unsafe-inline");

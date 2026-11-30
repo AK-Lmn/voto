@@ -3,6 +3,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { signOut } from "../../src/app/components/page";
 import { page } from "../support/render";
 import { createWorld } from "../support/world";
+import worker from "../../src/worker";
+import { clearSessionCookie } from "../../src/adapters/login/token";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -29,9 +31,22 @@ describe("sign out", () => {
     await signOut((to) => (went = to));
     expect(went).toBe("/");
   });
-  test("the header names Flisk above Voto", async () => {
+  test("every page carries the shared Flisk bar, and the policy lets it load", async () => {
     const p = await page(createWorld(), "/");
-    expect(p.html).toContain("Flisk");
-    expect(p.html).toContain('href="https://flisk.sh"');
+    expect(p.html).toContain('<script src="https://flisk.si/assets/bar.js" data-product="Voto"');
+    const csp = p.headers.get("content-security-policy") ?? "";
+    expect(csp.match(/script-src[^;]*/)![0]).toContain("https://flisk.si");
+    expect(csp.match(/script-src[^;]*/)![0]).not.toContain("unsafe-inline");
+  });
+  test("the bar's Log out: a same-origin form POST to /sign-out clears the session and goes to the board", async () => {
+    const res = await worker.fetch(new Request("https://voto.flisk.si/sign-out", { method: "POST", headers: { origin: "https://voto.flisk.si" } }), {});
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("/");
+    expect(res.headers.get("set-cookie")).toBe(clearSessionCookie());
+  });
+  test("a POST from another site cannot sign anybody out", async () => {
+    const res = await worker.fetch(new Request("https://voto.flisk.si/sign-out", { method: "POST", headers: { origin: "https://evil.example" } }), {});
+    expect(res.status).toBe(404);
+    expect(res.headers.get("set-cookie")).toBeNull();
   });
 });
